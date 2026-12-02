@@ -51,7 +51,7 @@ Symbols: P ★, G ◆, T □, S ⊡.
 
 <img width="800" height="116" alt="image" src="https://github.com/user-attachments/assets/3c7fb930-ad91-4e43-aa75-95f40f57935a" />
 
-<img width="838" height="226" alt="image" src="https://github.com/user-attachments/assets/978e32a0-db31-4b2d-9474-640b5ce3ea44" />
+<img width="419" height="113" alt="image" src="https://github.com/user-attachments/assets/978e32a0-db31-4b2d-9474-640b5ce3ea44" />
 
 
 ## Editing
