@@ -62,4 +62,4 @@ or move it in Inkscape or Illustrator.
 
 - Gaboriaud C. et al. (1987) *FEBS Lett* 224:149–155.
 - Callebaut I. et al. (1997) *Cell Mol Life Sci* 53:621–645.
-Thx a lot to them HCA helps me so many time that I can't count. 
+- Thx a lot to them, HCA helps me so many time that I can't count. 
