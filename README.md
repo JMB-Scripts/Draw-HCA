@@ -47,6 +47,11 @@ clusters. Isolated hydrophobic residues are circled too.
 
 Symbols: P ★, G ◆, T □, S ⊡.
 
+## Ouput
+
+<img width="800" height="116" alt="image" src="https://github.com/user-attachments/assets/3c7fb930-ad91-4e43-aa75-95f40f57935a" />
+
+
 ## Editing
 
 In SVG, PDF and PS output, letters remain real text. In SVG files, each cluster
