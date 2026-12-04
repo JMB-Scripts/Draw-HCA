@@ -4,7 +4,11 @@ Hydrophobic Cluster Analysis. A lightweight Python implementation of DrawHCA, cr
 # Server
 
 I set up a small server for time to time use and lost this piece of software.
-you can find here 
+you can find here:
+
+https://jmb-scripts.github.io/Draw-HCA/
+
+For large scale use the python script
 
 # drawhca.py
 
