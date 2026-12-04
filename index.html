@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrawHCA – Hydrophobic Cluster Analysis online</title>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+<style>
+  :root { --accent: #2563eb; --border: #d4d4d8; --muted: #6b7280; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0;
+         color: #18181b; background: #fafafa; }
+  header { padding: 1.2rem 2rem; background: #fff; border-bottom: 1px solid var(--border); }
+  header h1 { margin: 0; font-size: 1.4rem; }
+  header p { margin: .3rem 0 0; color: var(--muted); font-size: .9rem; }
+  .notes { margin-top: .8rem; padding: .6rem .9rem; background: #f4f4f5; border-left: 3px solid var(--accent);
+           border-radius: 4px; max-width: 900px; }
+  .notes p { margin: .25rem 0; font-size: .85rem; color: #3f3f46; }
+  .notes ol.refs { margin: .2rem 0 .1rem; padding-left: 1.4rem; font-size: .82rem; color: #3f3f46; }
+  .notes ol.refs li { margin: .2rem 0; }
+  .notes code { background: #fff; padding: 0 .3rem; border-radius: 3px; font-size: .8rem; }
+  main { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 1.5rem;
+         padding: 1.5rem 2rem; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.2rem; }
+  h2 { font-size: 1rem; margin: 0 0 .7rem; }
+  textarea { width: 100%; height: 180px; font-family: ui-monospace, Menlo, monospace;
+             font-size: .8rem; border: 1px solid var(--border); border-radius: 6px; padding: .5rem; }
+  .row { display: flex; gap: .6rem; align-items: center; margin: .45rem 0; flex-wrap: wrap; }
+  .row label.lbl { min-width: 120px; font-size: .88rem; }
+  input[type=number], input[type=text], select { padding: .3rem .4rem; border: 1px solid var(--border);
+             border-radius: 5px; font-size: .88rem; width: 140px; }
+  fieldset { border: 1px solid var(--border); border-radius: 6px; margin: .8rem 0; padding: .4rem .8rem .6rem; }
+  legend { font-size: .85rem; font-weight: 600; padding: 0 .3rem; }
+  .check { font-size: .88rem; display: block; margin: .3rem 0; }
+  .hint { color: var(--muted); font-size: .78rem; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+           padding: .55rem 1.1rem; font-size: .95rem; cursor: pointer; }
+  button:disabled { background: #a1a1aa; cursor: wait; }
+  button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent);
+                     padding: .35rem .7rem; font-size: .82rem; }
+  #status { font-size: .85rem; color: var(--muted); margin-top: .6rem; white-space: pre-wrap; }
+  #status.error { color: #b91c1c; }
+  .result { border-top: 1px solid var(--border); padding: 1rem 0; }
+  .result:first-child { border-top: 0; padding-top: 0; }
+  .result h3 { font-size: .95rem; margin: 0 0 .5rem; display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+  .preview { overflow-x: auto; background: #fff; border: 1px solid #eee; border-radius: 6px; padding: .4rem; }
+  .preview img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  .preview img.full { width: auto; max-width: none; cursor: zoom-out; }
+  footer { padding: 0 2rem 2rem; color: var(--muted); font-size: .8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DrawHCA – Hydrophobic Cluster Analysis</h1>
+  <p>Paste one or more protein sequences in FASTA format, choose options, and download the HCA plot.
+     Everything runs in your browser — sequences are never sent to a server.</p>
+  <div class="notes">
+    <p><b>About this page.</b> Hydrophobic Cluster Analysis is the work of its original authors
+       (references below). This is an unofficial, independent
+       re-implementation, shared only to keep the method easy to use. I don't claim any ownership of HCA.</p>
+    <p><b>Many sequences?</b> This page is meant for a few sequences at a time. For batch runs, download
+       the Python script <a href="drawhca.py" download>drawhca.py</a> (needs only matplotlib):
+       <code>python drawhca.py my_sequences.fasta -f pdf</code> makes one file per sequence.</p>
+    <p><b>If you use HCA, please cite:</b></p>
+    <ol class="refs">
+      <li>Gaboriaud C., Bissery V., Benchetrit T., Mornon J.P. (1987). Hydrophobic cluster analysis: an efficient new way to compare and analyse amino acid sequences. <i>FEBS Letters</i> 224(1):149–155. <a href="https://doi.org/10.1016/0014-5793(87)80439-8">doi:10.1016/0014-5793(87)80439-8</a></li>
+      <li>Callebaut I., Labesse G., Durand P., Poupon A., Canard L., Chomilier J., Henrissat B., Mornon J.P. (1997). Deciphering protein sequence information through hydrophobic cluster analysis (HCA): current status and perspectives. <i>Cellular and Molecular Life Sciences</i> 53(8):621–645. <a href="https://doi.org/10.1007/s000180050082">doi:10.1007/s000180050082</a></li>
+    </ol>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>1. Sequence(s)</h2>
+    <textarea id="fasta" spellcheck="false" placeholder=">my_protein
+MKWVTFISLLLLFSSAYSRGVFRRDTHKSEIAHRF..."></textarea>
+    <div class="row">
+      <input type="file" id="file" accept=".fasta,.fa,.faa,.txt,.seq">
+      <button class="secondary" id="example" type="button">Example</button>
+    </div>
+
+    <h2 style="margin-top:1rem">2. Options</h2>
+    <div class="row">
+      <label class="lbl" for="format">Output format</label>
+      <select id="format">
+        <option value="svg">SVG (editable)</option>
+        <option value="pdf">PDF</option>
+        <option value="png">PNG</option>
+        <option value="eps">EPS</option>
+        <option value="ps">PS</option>
+      </select>
+    </div>
+
+    <fieldset>
+      <legend>Cluster fill</legend>
+      <label class="check"><input type="radio" name="fill" value="none" checked> Outline only (default)</label>
+      <label class="check"><input type="radio" name="fill" value="clusters"> Each cluster its own color</label>
+      <label class="check"><input type="radio" name="fill" value="mono"> One color for all:
+        <input type="color" id="monoColor" value="#9ecae1"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Residues</legend>
+      <label class="check"><input type="checkbox" id="cys"> Count Cys as hydrophobic</label>
+      <label class="check"><input type="checkbox" id="plain"> Black letters (no acid/base/hydrophobic colors)</label>
+      <label class="check"><input type="checkbox" id="bold"> All letters in bold</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Layout</legend>
+      <div class="row">
+        <label class="lbl" for="width">Residues per row</label>
+        <input type="number" id="width" value="0" min="0" step="10">
+        <span class="hint">0 = single row</span>
+      </div>
+      <div class="row">
+        <label class="lbl" for="dx">Residue spacing</label>
+        <input type="number" id="dx" value="0.8" min="0.3" max="3" step="0.1">
+        <span class="hint">1.5 = true helix rise</span>
+      </div>
+      <div class="row">
+        <label class="lbl" for="fontsize">Letter size</label>
+        <input type="number" id="fontsize" value="2.2" min="0.5" max="6" step="0.1">
+      </div>
+      <div class="row">
+        <label class="lbl" for="font">Font</label>
+        <input type="text" id="font" value="Times New Roman">
+      </div>
+      <label class="check"><input type="checkbox" id="noflip"> Do not mirror the helical net</label>
+    </fieldset>
+
+    <button id="run" disabled>Loading Python…</button>
+    <div id="status">Loading Python and matplotlib (first visit takes ~10 s, then cached)…</div>
+  </section>
+
+  <section>
+    <h2>3. Result</h2>
+    <div id="results"><p class="hint">The plots will appear here.</p></div>
+  </section>
+</main>
+
+<footer>
+  Symbols: P ★, G ◆, T □, S ⊡. Powered by <a href="https://pyodide.org">Pyodide</a> + matplotlib.
+</footer>
+
+<script>
+const EXAMPLE = `>BSA Bovine serum albumin
+MKWVTFISLLLLFSSAYSRGVFRRDTHKSEIAHRFKDLGEEHFKGLVLIAFSQYLQQCPF
+DEHVKLVNELTEFAKTCVADESHAGCEKSLHTLFGDELCKVASLRETYGDMADCCEKQEP
+ERNECFLSHKDDSPDLPKLKPDPNTLCDEFKADEKKFWGKYLYEIARRHPYFYAPELLYY
+ANKYNGVFQECCQAEDKGACLLPKIETMREKVLASSARQRLRCASIQKFGERALKAWSVA
+RLSQKFPKAEFVEVTKLVTDLTKVHKECCHGDLLECADDRADLAKYICDNQDTISSKLKE
+CCDKPLLEKSHCIAEVEKDAIPENLPPLTADFAEDKDVCKNYQEAKDAFLGSFLYEYSRR
+HPEYAVSVLLRLAKEYEATLEECCAKDDPHACYSTVFDKLKHLVDEPQNLIKQNCDQFEK
+LGEYGFQNALIVRYTRKVPQVSTPTLVEVSRSLGKVGTRCCTKPESERMPCTEDYLSLIL
+NRLCVLHEKTPVSEKVTKCCTESLVNRRPCFSALTPDETYVPKAFDEKLFTFHADICTLP
+DTEKQIKKQTALVELLKHKPKATEEQLKTVMENFVAFVDKCCAADDKEACFAVEGPKLVV
+STQTALA`;
+
+const MIME = { svg: "image/svg+xml", pdf: "application/pdf", png: "image/png",
+               eps: "application/postscript", ps: "application/postscript" };
+
+const $ = id => document.getElementById(id);
+const status = (msg, err = false) => { $("status").textContent = msg; $("status").className = err ? "error" : ""; };
+let pyodide, urls = [];
+
+$("example").onclick = () => { $("fasta").value = EXAMPLE; };
+$("file").onchange = async e => { const f = e.target.files[0]; if (f) $("fasta").value = await f.text(); };
+
+async function init() {
+  try {
+    pyodide = await loadPyodide();
+    await pyodide.loadPackage("matplotlib");
+    const src = await (await fetch("drawhca.py", { cache: "no-cache" })).text();
+    pyodide.FS.writeFile("/home/pyodide/drawhca.py", src);
+    await pyodide.runPythonAsync(`
+import sys, os, io, logging, argparse, contextlib
+sys.path.insert(0, "/home/pyodide")
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
+import drawhca
+
+def run_hca(fasta_text, opts, fmt):
+    os.makedirs("/tmp/hca", exist_ok=True)
+    for f in os.listdir("/tmp/hca"):
+        os.remove(os.path.join("/tmp/hca", f))
+    with open("/tmp/hca/input.fasta", "w") as fh:
+        fh.write(fasta_text)
+    records = drawhca.read_fasta("/tmp/hca/input.fasta")
+    if not records:
+        raise ValueError("No sequence found. Paste a protein sequence (FASTA header optional).")
+    args = argparse.Namespace(**opts.to_py())
+    out = []
+    used = set()
+    for name, seq in records:
+        base = drawhca.safe_name(name)
+        k, stem = 2, base
+        while stem in used:
+            stem = f"{base}_{k}"; k += 1
+        used.add(stem)
+        log = io.StringIO()
+        files = {}
+        fmts = [fmt] if fmt in ("svg", "png") else [fmt, "svg"]   # svg used for preview
+        with contextlib.redirect_stdout(log):
+            for f in fmts:
+                path = f"/tmp/hca/{stem}.{f}"
+                drawhca.draw_hca(name, seq, path, args)
+                files[f] = path
+        out.append({"name": name, "stem": stem, "files": files,
+                    "log": log.getvalue().strip().splitlines()[0]})
+    return out
+`);
+    $("run").disabled = false;
+    $("run").textContent = "Draw HCA plot";
+    status("Ready.");
+  } catch (e) {
+    status("Could not load Python: " + e + (location.protocol === "file:" ?
+      "\nOpen this page through a web server (e.g. `python3 -m http.server`) or GitHub Pages, not as a file." : ""), true);
+    $("run").textContent = "Unavailable";
+  }
+}
+
+$("run").onclick = async () => {
+  const text = $("fasta").value.trim();
+  if (!text) { status("Paste a sequence first.", true); return; }
+  const fill = document.querySelector("input[name=fill]:checked").value;
+  const fmt = $("format").value;
+  const opts = {
+    width: parseInt($("width").value) || 0,
+    dx: parseFloat($("dx").value) || 0.8,
+    font: $("font").value.trim() || "Times New Roman",
+    fontsize: parseFloat($("fontsize").value) || 2.2,
+    bold: $("bold").checked,
+    cys: $("cys").checked,
+    clusters: fill === "clusters",
+    mono: fill === "mono" ? $("monoColor").value : null,
+    plain: $("plain").checked,
+    flip: !$("noflip").checked,
+  };
+  $("run").disabled = true;
+  status("Drawing…");
+  await new Promise(r => setTimeout(r, 20));   // let the UI repaint
+  let py;
+  try {
+    py = pyodide.globals.get("run_hca")(text, opts, fmt);
+    const results = py.toJs({ dict_converter: Object.fromEntries });
+    urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+    const box = $("results"); box.innerHTML = "";
+    for (const r of results) {
+      const blob = f => new Blob([pyodide.FS.readFile(r.files[f])], { type: MIME[f] });
+      const dl = URL.createObjectURL(blob(fmt));
+      const pv = URL.createObjectURL(blob(fmt === "png" ? "png" : "svg"));
+      urls.push(dl, pv);
+      const div = document.createElement("div");
+      div.className = "result";
+      div.innerHTML = `<h3><span></span>
+          <a download="${r.stem}.${fmt}" href="${dl}"><button class="secondary">Download ${fmt.toUpperCase()}</button></a>
+          ${fmt !== "svg" && fmt !== "png" ? `<a download="${r.stem}.svg" href="${pv}"><button class="secondary">SVG</button></a>` : ""}</h3>
+        <div class="preview"><img alt="HCA plot" title="Click to zoom"></div>`;
+      div.querySelector("span").textContent = r.log.replace(/ -> .*$/, "");
+      const img = div.querySelector("img");
+      img.src = pv;
+      img.onclick = () => img.classList.toggle("full");
+      box.appendChild(div);
+    }
+    status(`Done: ${results.length} sequence${results.length > 1 ? "s" : ""}.`);
+  } catch (e) {
+    const msg = String(e.message || e).trim().split("\n").pop();
+    status("Error: " + msg, true);
+  } finally {
+    if (py) py.destroy();
+    $("run").disabled = false;
+  }
+};
+
+init();
+</script>
+</body>
+</html>
